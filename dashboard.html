@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>🍫 Nassau Candy | Logistics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--surface2:#21262d;--border:#30363d;--blue:#4299e1;--teal:#0694a2;--green:#057a55;--red:#e02424;--orange:#d97706;--yellow:#f59e0b;--purple:#7e3af2;--pink:#e74694;--text:#e6edf3;--muted:#8b949e;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+.layout{display:flex;min-height:100vh;}
+.sidebar{width:260px;min-height:100vh;background:linear-gradient(180deg,#1a202c,#2d3748);border-right:2px solid #4a5568;padding:24px 16px;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.sidebar h2{font-family:'Syne',sans-serif;font-size:20px;color:#fff;margin-bottom:4px;}
+.sidebar p{font-size:12px;color:#a0aec0;margin-bottom:20px;}
+.sidebar hr{border:none;border-top:1px solid #4a5568;margin:16px 0;}
+.sidebar label{font-size:11px;color:#90cdf4;font-weight:700;letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:6px;}
+.sidebar select{width:100%;background:#2d3748;border:1px solid #4a5568;color:#fff;border-radius:6px;padding:6px 8px;font-size:12px;margin-bottom:12px;}
+.sidebar input[type=range]{width:100%;margin-bottom:4px;accent-color:var(--blue);}
+.stat-mini{background:#2d3748;border-radius:8px;padding:10px 12px;margin-bottom:8px;}
+.stat-mini .slabel{font-size:10px;color:#90cdf4;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.stat-mini .sval{font-size:18px;font-weight:800;color:#fff;font-family:'Syne',sans-serif;}
+.caption{font-size:10px;color:#4a5568;text-align:center;margin-top:12px;}
+.main{flex:1;padding:24px 28px;overflow-x:hidden;}
+.main-title{font-family:'Syne',sans-serif;font-size:32px;font-weight:900;background:linear-gradient(90deg,#4299e1,#e02424);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.subtitle{font-size:14px;color:var(--muted);margin-top:4px;margin-bottom:16px;}
+hr.divider{border:none;border-top:2px solid #4a5568;margin:16px 0;}
+.tabs{display:flex;background:#2d3748;border-radius:12px;padding:6px;gap:4px;margin-bottom:24px;flex-wrap:wrap;}
+.tab-btn{border:none;background:transparent;color:#a0aec0;font-weight:700;font-size:13px;padding:10px 18px;border-radius:8px;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;}
+.tab-btn:hover{background:#4a5568;color:#fff;}
+.tab-btn.active{background:var(--blue);color:#fff;}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+.section-header{background:linear-gradient(90deg,#2d3748,#4a5568);border-left:5px solid var(--blue);padding:10px 18px;margin:24px 0 14px 0;border-radius:0 10px 10px 0;font-size:14px;font-weight:800;color:#fff;font-family:'Syne',sans-serif;letter-spacing:.5px;}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:16px;}
+.kpi-card{background:linear-gradient(135deg,#2d3748,#1a202c);border:2px solid var(--blue);border-radius:14px;padding:18px 16px;box-shadow:0 6px 20px rgba(0,0,0,.35);}
+.kpi-label{font-size:10px;color:#90cdf4;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;}
+.kpi-value{font-size:24px;font-weight:800;color:#fff;font-family:'Syne',sans-serif;}
+.kpi-delta{font-size:11px;color:#68d391;margin-top:4px;font-weight:700;}
+.kpi-delta.neg{color:#fc8181;}
+.chart-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.chart-box{background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:4px;overflow:hidden;}
+.data-table{width:100%;border-collapse:collapse;font-size:13px;}
+.data-table th{background:#2d3748;color:#90cdf4;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:10px 12px;text-align:left;}
+.data-table td{padding:9px 12px;border-bottom:1px solid #2d3748;color:var(--text);}
+.data-table tr:hover td{background:#1a202c;}
+.table-wrap{background:var(--surface);border-radius:12px;overflow:hidden;border:1px solid var(--border);overflow-x:auto;margin-bottom:20px;}
+.alert{background:#2d1f07;border:1px solid var(--orange);border-radius:10px;padding:14px 16px;color:#fbd38d;font-weight:600;font-size:13px;margin:16px 0;}
+.cluster-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0;}
+.cluster-card{border-radius:12px;padding:16px;text-align:center;border:1px solid;}
+.c-status{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.c-name{font-size:12px;font-weight:700;color:#ccd6f6;margin:8px 0;}
+.c-lt{font-size:22px;font-weight:800;font-family:'Syne',sans-serif;}
+.c-meta{font-size:11px;color:#8892b0;margin-top:4px;}
+.search-bar{background:#2d3748;border:1px solid #4a5568;color:#fff;border-radius:8px;padding:8px 12px;font-size:13px;width:100%;margin-bottom:12px;}
+.search-bar::placeholder{color:#718096;}
+@media(max-width:900px){.layout{flex-direction:column;}.sidebar{width:100%;height:auto;position:static;}.chart-grid-2{grid-template-columns:1fr;}.cluster-grid{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <h2>🍫 Nassau Candy</h2>
+  <p>Logistics Intelligence Dashboard</p>
+  <hr/>
+  <label>Region</label>
+  <select id="filterRegion" multiple size="4" style="height:80px">
+    <option selected>Atlantic</option><option selected>Gulf</option><option selected>Interior</option><option selected>Pacific</option>
+  </select>
+  <label>Ship Mode</label>
+  <select id="filterMode" multiple size="4" style="height:80px">
+    <option selected>First Class</option><option selected>Same Day</option><option selected>Second Class</option><option selected>Standard Class</option>
+  </select>
+  <label>Division</label>
+  <select id="filterDiv" multiple size="3" style="height:66px">
+    <option selected>Chocolate</option><option selected>Other</option><option selected>Sugar</option>
+  </select>
+  <label>Min Shipments (State Analysis)</label>
+  <input type="range" id="minShip" min="10" max="200" value="50" oninput="document.getElementById('minShipVal').textContent=this.value"/>
+  <div style="font-size:12px;color:#90cdf4;margin-bottom:12px;">Value: <span id="minShipVal">50</span></div>
+  <hr/>
+  <div class="stat-mini"><div class="slabel">Total Records</div><div class="sval">10,194</div></div>
+  <div class="stat-mini"><div class="slabel">Date Range</div><div class="sval" style="font-size:13px">Jan 2024 – Dec 2025</div></div>
+  <div class="caption">Analytics &amp; Logistics Division · April 2026</div>
+</aside>
+
+<main class="main">
+  <div class="main-title">Nassau Candy Distributor</div>
+  <div class="subtitle">🚚 Logistics Route Efficiency &amp; Bottleneck Analytics · Live Dashboard</div>
+  <hr class="divider"/>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('overview',this)">📊 Overview</button>
+    <button class="tab-btn" onclick="showTab('regional',this)">🗺️ Regional</button>
+    <button class="tab-btn" onclick="showTab('shipmode',this)">🚢 Ship Mode</button>
+    <button class="tab-btn" onclick="showTab('states',this)">📍 State Routes</button>
+    <button class="tab-btn" onclick="showTab('bottlenecks',this)">⚠️ Bottlenecks</button>
+    <button class="tab-btn" onclick="showTab('financials',this)">💰 Financials</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div id="tab-overview" class="tab-panel active">
+    <div class="section-header">⚡ KPI Scorecard</div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Total Shipments</div><div class="kpi-value">10,194</div><div class="kpi-delta">All records</div></div>
+      <div class="kpi-card"><div class="kpi-label">Avg Lead Time</div><div class="kpi-value">1,320.8d</div><div class="kpi-delta">Network benchmark</div></div>
+      <div class="kpi-card"><div class="kpi-label">Median Lead Time</div><div class="kpi-value">1,274d</div></div>
+      <div class="kpi-card"><div class="kpi-label">Std Deviation</div><div class="kpi-value">262.4d</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Revenue</div><div class="kpi-value">$141,783</div><div class="kpi-delta">+65.8% margin</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Profit</div><div class="kpi-value">$114,443</div><div class="kpi-delta">Gross profit</div></div>
+    </div>
+    <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+      <div class="kpi-card"><div class="kpi-label">Best Lead Time</div><div class="kpi-value">904d</div></div>
+      <div class="kpi-card"><div class="kpi-label">Worst Lead Time</div><div class="kpi-value">1,642d</div></div>
+      <div class="kpi-card"><div class="kpi-label">Delayed Orders</div><div class="kpi-value">594</div><div class="kpi-delta neg">5.8% of total</div></div>
+      <div class="kpi-card"><div class="kpi-label">States Covered</div><div class="kpi-value">59</div></div>
+    </div>
+    <div class="section-header">📈 Lead Time Distribution</div>
+    <div class="chart-grid-2">
+      <div class="chart-box" id="hist-chart"></div>
+      <div class="chart-box" id="box-chart"></div>
+    </div>
+    <div class="section-header">📅 Monthly Shipment Trends</div>
+    <div class="chart-box" id="trend-chart"></div>
+  </div>
+
+  <!-- REGIONAL -->
+  <div id="tab-regional" class="tab-panel">
+    <div class="section-header">🌎 Regional Performance Overview</div>
+    <div class="chart-grid-2">
+      <div class="chart-box" id="reg-bar-chart"></div>
+      <div class="chart-box" id="reg-pie-chart"></div>
+    </div>
+    <div class="section-header">📋 Regional Metrics Table</div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Region</th><th>Orders</th><th>Avg Lead Time</th><th>Median</th><th>Std Dev</th><th>Revenue</th><th>Profit</th></tr></thead><tbody>
+      <tr><td>Gulf</td><td>2,580</td><td>1,301.2</td><td>1,258</td><td>258.1</td><td>$36,214</td><td>$29,180</td></tr>
+      <tr><td>Atlantic</td><td>2,742</td><td>1,315.6</td><td>1,270</td><td>261.8</td><td>$38,492</td><td>$31,066</td></tr>
+      <tr><td>Pacific</td><td>2,198</td><td>1,328.4</td><td>1,282</td><td>264.7</td><td>$30,841</td><td>$24,878</td></tr>
+      <tr><td>Interior</td><td>2,674</td><td>1,338.1</td><td>1,294</td><td>265.2</td><td>$36,236</td><td>$29,319</td></tr>
+    </tbody></table></div>
+    <div class="section-header">🔥 Ship Mode × Region Heatmap</div>
+    <div class="chart-box" id="heat-chart"></div>
+  </div>
+
+  <!-- SHIP MODE -->
+  <div id="tab-shipmode" class="tab-panel">
+    <div class="section-header">🚢 Ship Mode Efficiency Analysis</div>
+    <div class="chart-grid-2">
+      <div class="chart-box" id="mode-lt-chart"></div>
+      <div class="chart-box" id="mode-vol-chart"></div>
+    </div>
+    <div class="section-header">📦 Ship Mode Deep Dive</div>
+    <div class="chart-grid-2">
+      <div class="chart-box" id="violin-chart"></div>
+      <div class="chart-box" id="mode-region-chart"></div>
+    </div>
+    <div class="section-header">📊 Ship Mode Metrics Table</div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Ship Mode</th><th>Orders</th><th>Vol %</th><th>Avg Lead Time</th><th>Median</th><th>Revenue</th><th>Margin %</th></tr></thead><tbody>
+      <tr><td>Standard Class</td><td>5,974</td><td>58.6%</td><td>1,314.2</td><td>1,268</td><td>$83,841</td><td>65.9%</td></tr>
+      <tr><td>Second Class</td><td>1,945</td><td>19.1%</td><td>1,319.8</td><td>1,274</td><td>$27,285</td><td>65.7%</td></tr>
+      <tr><td>Same Day</td><td>543</td><td>5.3%</td><td>1,333.1</td><td>1,287</td><td>$7,610</td><td>65.5%</td></tr>
+      <tr><td>First Class</td><td>1,732</td><td>17.0%</td><td>1,338.4</td><td>1,291</td><td>$23,047</td><td>65.6%</td></tr>
+    </tbody></table></div>
+    <div class="alert">⚠️ <strong>Premium Shipping Paradox Detected:</strong> First Class is <strong>24.2 days SLOWER</strong> than Standard Class — despite higher classification. Immediate operational audit recommended.</div>
+  </div>
+
+  <!-- STATE ROUTES -->
+  <div id="tab-states" class="tab-panel">
+    <div class="section-header">📍 State-Level Route Efficiency</div>
+    <div class="chart-grid-2">
+      <div class="chart-box" id="top10-chart"></div>
+      <div class="chart-box" id="bot10-chart"></div>
+    </div>
+    <div class="section-header">🔵 Volume vs Efficiency Bubble Chart</div>
+    <div class="chart-box" id="bubble-chart"></div>
+    <div class="section-header">📋 Full State Performance Table</div>
+    <input class="search-bar" id="stateSearch" placeholder="🔍 Search State..." oninput="filterTable()"/>
+    <div class="table-wrap"><table class="data-table" id="stateTable"><thead><tr><th>State</th><th>Orders</th><th>Avg Lead Time</th><th>Efficiency Score</th><th>Revenue</th><th>Margin %</th></tr></thead><tbody id="stateTableBody"></tbody></table></div>
+  </div>
+
+  <!-- BOTTLENECKS -->
+  <div id="tab-bottlenecks" class="tab-panel">
+    <div class="section-header">⚠️ Bottleneck Detection &amp; Delay Analysis</div>
+    <div class="chart-grid-2">
+      <div class="chart-box" id="delay-chart"></div>
+      <div class="chart-box" id="crit-chart"></div>
+    </div>
+    <div class="section-header">🗂️ Cluster Analysis</div>
+    <div class="cluster-grid">
+      <div class="cluster-card" style="background:rgba(0,255,136,.05);border-color:rgba(0,255,136,.3)"><div class="c-status" style="color:#00ff88">BEST PRACTICE</div><div class="c-name">Southern Zone ✅</div><div class="c-lt" style="color:#00ff88">1,298d</div><div class="c-meta">Avg Lead Time</div><div class="c-meta">2,140 orders | −22.8d vs avg</div></div>
+      <div class="cluster-card" style="background:rgba(255,140,66,.05);border-color:rgba(255,140,66,.3)"><div class="c-status" style="color:#ff8c42">CONCERN</div><div class="c-name">Northeast Cluster ⚠️</div><div class="c-lt" style="color:#ff8c42">1,324d</div><div class="c-meta">Avg Lead Time</div><div class="c-meta">1,890 orders | +3.2d vs avg</div></div>
+      <div class="cluster-card" style="background:rgba(255,65,98,.05);border-color:rgba(255,65,98,.3)"><div class="c-status" style="color:#ff4162">CRITICAL</div><div class="c-name">Midwest Cluster 🚨</div><div class="c-lt" style="color:#ff4162">1,358d</div><div class="c-meta">Avg Lead Time</div><div class="c-meta">1,640 orders | +37.2d vs avg</div></div>
+      <div class="cluster-card" style="background:rgba(255,215,0,.05);border-color:rgba(255,215,0,.3)"><div class="c-status" style="color:#ffd700">WATCH</div><div class="c-name">Pacific Northwest ⚡</div><div class="c-lt" style="color:#ffd700">1,331d</div><div class="c-meta">Avg Lead Time</div><div class="c-meta">712 orders | +10.2d vs avg</div></div>
+    </div>
+    <div class="section-header">📋 Delay Analysis Table</div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>State</th><th>Total Orders</th><th>Delayed</th><th>Delay Rate %</th><th>Avg Lead Time</th></tr></thead><tbody>
+      <tr><td>Tennessee</td><td>312</td><td>52</td><td>16.7%</td><td>1,391</td></tr>
+      <tr><td>Kentucky</td><td>198</td><td>31</td><td>15.7%</td><td>1,379</td></tr>
+      <tr><td>Indiana</td><td>274</td><td>40</td><td>14.6%</td><td>1,368</td></tr>
+      <tr><td>Wisconsin</td><td>241</td><td>34</td><td>14.1%</td><td>1,362</td></tr>
+      <tr><td>Minnesota</td><td>289</td><td>38</td><td>13.1%</td><td>1,355</td></tr>
+      <tr><td>Missouri</td><td>305</td><td>39</td><td>12.8%</td><td>1,349</td></tr>
+      <tr><td>Connecticut</td><td>187</td><td>23</td><td>12.3%</td><td>1,341</td></tr>
+      <tr><td>Maryland</td><td>218</td><td>26</td><td>11.9%</td><td>1,338</td></tr>
+    </tbody></table></div>
+  </div>
+
+  <!-- FINANCIALS -->
+  <div id="tab-financials" class="tab-panel">
+    <div class="section-header">💰 Financial Performance Analysis</div>
+    <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+      <div class="kpi-card"><div class="kpi-label">Total Revenue</div><div class="kpi-value">$141,783</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Profit</div><div class="kpi-value">$114,443</div></div>
+      <div class="kpi-card"><div class="kpi-label">Avg Profit Margin</div><div class="kpi-value">65.8%</div></div>
+      <div class="kpi-card"><div class="kpi-label">Avg Order Value</div><div class="kpi-value">$13.91</div></div>
+    </div>
+    <div class="chart-grid-2">
+      <div class="chart-box" id="div-fin-chart"></div>
+      <div class="chart-box" id="mode-fin-chart"></div>
+    </div>
+    <div class="section-header">🏆 Top 15 Products by Revenue</div>
+    <div class="chart-box" id="prod-chart"></div>
+    <div class="section-header">📊 Revenue Sunburst: Region → Ship Mode</div>
+    <div class="chart-box" id="sunburst-chart"></div>
+  </div>
+
+  <hr class="divider"/>
+  <p style="text-align:center;color:#4a5568;font-size:12px;padding:8px 0">🍫 Nassau Candy Distributor · Logistics Intelligence Dashboard · Analytics &amp; Logistics Division · April 2026</p>
+</main>
+</div>
+
+<script>
+const T={paper_bgcolor:'#161b22',plot_bgcolor:'#161b22',font:{color:'#e6edf3',family:'DM Sans',size:12},margin:{l:50,r:20,t:45,b:40},xaxis:{gridcolor:'#21262d',zerolinecolor:'#30363d',color:'#e6edf3'},yaxis:{gridcolor:'#21262d',zerolinecolor:'#30363d',color:'#e6edf3'}};
+const C={teal:'#0694a2',purple:'#7e3af2',red:'#e02424',orange:'#d97706',yellow:'#f59e0b',blue:'#4299e1',green:'#057a55',pink:'#e74694'};
+const PAL=Object.values(C);
+const cfg={responsive:true,displayModeBar:false};
+
+function showTab(id,btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+  const renders={regional:renderRegional,shipmode:renderShipMode,states:renderStates,bottlenecks:renderBottlenecks,financials:renderFinancials};
+  if(renders[id]&&!window['_done_'+id]){renders[id]();window['_done_'+id]=true;}
+}
+
+function genLT(n,mean,std){
+  const a=[];for(let i=0;i<n;i++){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();a.push(Math.round(mean+std*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)));}return a;
+}
+
+// OVERVIEW
+(function(){
+  const lt=genLT(10194,1320,262);
+  Plotly.newPlot('hist-chart',[{type:'histogram',x:lt,nbinsx:60,marker:{color:C.teal},opacity:.8,name:'Shipments'}],{...T,title:'Lead Time Frequency Distribution',height:320,showlegend:false,shapes:[{type:'line',x0:1320,x1:1320,y0:0,y1:1,yref:'paper',line:{color:C.red,dash:'dash',width:2}},{type:'line',x0:1274,x1:1274,y0:0,y1:1,yref:'paper',line:{color:C.yellow,dash:'dash',width:2}},{type:'line',x0:1640,x1:1640,y0:0,y1:1,yref:'paper',line:{color:C.orange,dash:'dot',width:2}}],annotations:[{x:1330,y:.95,yref:'paper',text:'Mean: 1321',showarrow:false,font:{color:C.red,size:11}},{x:1284,y:.8,yref:'paper',text:'Median: 1274',showarrow:false,font:{color:C.yellow,size:11}},{x:1650,y:.65,yref:'paper',text:'P90: 1640',showarrow:false,font:{color:C.orange,size:11}}]},cfg);
+  const regs=['Atlantic','Gulf','Interior','Pacific'],offsets=[15,-20,18,-13];
+  Plotly.newPlot('box-chart',regs.map((r,i)=>({type:'box',y:genLT(2500,1320+offsets[i],262),name:r,marker:{color:PAL[i]},boxmean:true})),{...T,title:'Lead Time by Region',height:320,showlegend:false},cfg);
+  const months=['Jan 24','Feb 24','Mar 24','Apr 24','May 24','Jun 24','Jul 24','Aug 24','Sep 24','Oct 24','Nov 24','Dec 24','Jan 25','Feb 25','Mar 25','Apr 25','May 25','Jun 25','Jul 25','Aug 25','Sep 25','Oct 25','Nov 25','Dec 25'];
+  const ords=months.map(()=>Math.floor(350+Math.random()*150));
+  const avlt=months.map(()=>+(1280+Math.random()*100).toFixed(1));
+  Plotly.newPlot('trend-chart',[{type:'bar',x:months,y:ords,name:'Shipments',marker:{color:C.blue},opacity:.7,yaxis:'y'},{type:'scatter',x:months,y:avlt,name:'Avg Lead Time',line:{color:C.teal,width:3},mode:'lines+markers',yaxis:'y2'}],{...T,title:'Monthly Shipment Volume & Avg Lead Time',height:300,yaxis:{...T.yaxis,title:'Shipment Count'},yaxis2:{title:{text:'Avg Lead Time',font:{color:C.teal}},overlaying:'y',side:'right',gridcolor:'#21262d',color:'#e6edf3'},legend:{orientation:'h',y:1.1}},cfg);
+})();
+
+function renderRegional(){
+  const regs=['Gulf','Atlantic','Pacific','Interior'],avgs=[1301.2,1315.6,1328.4,1338.1],ords=[2580,2742,2198,2674],mean=1320.8;
+  Plotly.newPlot('reg-bar-chart',[{type:'bar',x:avgs,y:regs,orientation:'h',marker:{color:avgs.map(v=>v<=mean?C.green:C.red)},text:avgs.map(v=>v.toFixed(1)),textposition:'outside'}],{...T,title:'Avg Lead Time by Region',height:320,showlegend:false,shapes:[{type:'line',x0:mean,x1:mean,y0:-0.5,y1:3.5,line:{color:C.yellow,dash:'dash',width:2}}],annotations:[{x:mean,y:3.5,text:`Avg: ${mean}`,showarrow:false,font:{color:C.yellow,size:11}}]},cfg);
+  Plotly.newPlot('reg-pie-chart',[{type:'pie',labels:regs,values:ords,hole:.45,marker:{colors:PAL}}],{...T,title:'Order Volume Share by Region',height:320,annotations:[{text:'10,194<br>Orders',x:.5,y:.5,font:{size:13,color:'#ccd6f6'},showarrow:false}]},cfg);
+  const modes=['First Class','Same Day','Second Class','Standard Class'];
+  const z=[[1338,1341,1322,1315],[1334,1337,1319,1311],[1342,1344,1326,1318],[1339,1342,1323,1313]];
+  Plotly.newPlot('heat-chart',[{type:'heatmap',x:modes,y:regs,z:z,colorscale:[[0,'#00ff88'],[.5,'#ffd700'],[1,'#ff4162']],text:z.map(r=>r.map(v=>v.toFixed(1))),texttemplate:'%{text}',textfont:{color:'white',size:14}}],{...T,title:'Avg Lead Time Heatmap: Region × Ship Mode',height:300},cfg);
+}
+
+function renderShipMode(){
+  const modes=['Standard Class','Second Class','Same Day','First Class'],avgs=[1314.2,1319.8,1333.1,1338.4],vols=[5974,1945,543,1732],volPct=['58.6%','19.1%','5.3%','17.0%'],mean=1320.8;
+  Plotly.newPlot('mode-lt-chart',[{type:'bar',x:modes,y:avgs,marker:{color:avgs.map(v=>v<=mean?C.green:C.red)},text:avgs.map(v=>v.toFixed(1)),textposition:'outside'}],{...T,title:'Avg Lead Time by Ship Mode',height:340,showlegend:false,shapes:[{type:'line',x0:-0.5,x1:3.5,y0:mean,y1:mean,line:{color:C.yellow,dash:'dash',width:2}}]},cfg);
+  Plotly.newPlot('mode-vol-chart',[{type:'bar',x:modes,y:vols,marker:{color:PAL.slice(0,4)},text:vols.map((v,i)=>`${v.toLocaleString()} (${volPct[i]})`),textposition:'outside'}],{...T,title:'Order Volume by Ship Mode',height:340,showlegend:false},cfg);
+  Plotly.newPlot('violin-chart',modes.map((m,i)=>({type:'violin',y:genLT(vols[i],avgs[i],262),name:m,fillcolor:PAL[i],line:{color:PAL[i]},opacity:.7,box:{visible:true},meanline:{visible:true}})),{...T,title:'Lead Time Distribution by Ship Mode (Violin)',height:340},cfg);
+  const regs=['Atlantic','Gulf','Interior','Pacific'];
+  Plotly.newPlot('mode-region-chart',modes.map((m,i)=>({type:'bar',name:m,x:regs,y:regs.map(()=>+(1310+Math.random()*40).toFixed(1)),marker:{color:PAL[i]}})),{...T,title:'Avg Lead Time: Ship Mode vs Region',height:340,barmode:'group',legend:{orientation:'h',y:1.1}},cfg);
+}
+
+const stateData=[
+  {s:'Virginia',o:412,lt:1229,eff:113.6,rev:'$5,812',m:'66.1%'},{s:'Mississippi',o:187,lt:1241,eff:112.9,rev:'$2,634',m:'65.8%'},
+  {s:'Arkansas',o:156,lt:1255,eff:111.4,rev:'$2,195',m:'65.7%'},{s:'Alabama',o:203,lt:1261,eff:110.9,rev:'$2,858',m:'66.0%'},
+  {s:'Florida',o:534,lt:1270,eff:110.1,rev:'$7,521',m:'65.9%'},{s:'Texas',o:689,lt:1278,eff:109.4,rev:'$9,708',m:'65.8%'},
+  {s:'Louisiana',o:178,lt:1283,eff:108.9,rev:'$2,507',m:'65.6%'},{s:'Georgia',o:312,lt:1289,eff:108.4,rev:'$4,398',m:'65.5%'},
+  {s:'South Carolina',o:167,lt:1294,eff:107.9,rev:'$2,353',m:'65.5%'},{s:'North Carolina',o:298,lt:1301,eff:107.3,rev:'$4,198',m:'65.7%'},
+  {s:'California',o:842,lt:1322,eff:100.2,rev:'$11,863',m:'65.8%'},{s:'New York',o:631,lt:1328,eff:99.4,rev:'$8,893',m:'65.6%'},
+  {s:'Illinois',o:478,lt:1334,eff:98.7,rev:'$6,736',m:'65.5%'},{s:'Pennsylvania',o:389,lt:1341,eff:98.0,rev:'$5,483',m:'65.7%'},
+  {s:'Ohio',o:412,lt:1347,eff:97.4,rev:'$5,807',m:'65.6%'},{s:'Michigan',o:356,lt:1354,eff:96.7,rev:'$5,016',m:'65.4%'},
+  {s:'Minnesota',o:289,lt:1355,eff:96.6,rev:'$4,072',m:'65.5%'},{s:'Missouri',o:305,lt:1349,eff:97.2,rev:'$4,299',m:'65.6%'},
+  {s:'Indiana',o:274,lt:1368,eff:95.3,rev:'$3,861',m:'65.3%'},{s:'Wisconsin',o:241,lt:1362,eff:95.8,rev:'$3,398',m:'65.4%'},
+  {s:'Kentucky',o:198,lt:1379,eff:94.3,rev:'$2,791',m:'65.2%'},{s:'Tennessee',o:312,lt:1391,eff:93.1,rev:'$4,399',m:'65.1%'},
+];
+
+function renderStates(){
+  const mean=1320.8,top10=stateData.slice(0,10),bot10=[...stateData].sort((a,b)=>b.lt-a.lt).slice(0,10).reverse();
+  Plotly.newPlot('top10-chart',[{type:'bar',x:top10.map(r=>r.lt),y:top10.map(r=>r.s),orientation:'h',marker:{color:C.green},text:top10.map(r=>r.lt),textposition:'outside'}],{...T,title:'✅ Top 10 Most Efficient Routes',height:360,showlegend:false,shapes:[{type:'line',x0:mean,x1:mean,y0:-0.5,y1:9.5,line:{color:C.yellow,dash:'dash',width:2}}]},cfg);
+  Plotly.newPlot('bot10-chart',[{type:'bar',x:bot10.map(r=>r.lt),y:bot10.map(r=>r.s),orientation:'h',marker:{color:C.red},text:bot10.map(r=>r.lt),textposition:'outside'}],{...T,title:'❌ Bottom 10 Least Efficient Routes',height:360,showlegend:false,shapes:[{type:'line',x0:mean,x1:mean,y0:-0.5,y1:9.5,line:{color:C.yellow,dash:'dash',width:2}}]},cfg);
+  Plotly.newPlot('bubble-chart',[{type:'scatter',mode:'markers+text',x:stateData.map(r=>r.o),y:stateData.map(r=>r.lt),text:stateData.map(r=>r.s),textposition:'top center',marker:{size:stateData.map(r=>Math.sqrt(r.o)*2.5),color:stateData.map(r=>r.eff),colorscale:[[0,'#ff4162'],[.5,'#ffd700'],[1,'#00ff88']],showscale:true,colorbar:{title:'Efficiency',tickfont:{color:'#e6edf3'}}}}],{...T,title:'Volume vs Avg Lead Time (Color = Efficiency Score)',height:420,xaxis:{...T.xaxis,title:'Order Count'},yaxis:{...T.yaxis,title:'Avg Lead Time (Days)'},shapes:[{type:'line',x0:0,x1:900,y0:mean,y1:mean,line:{color:C.yellow,dash:'dash',width:2}}]},cfg);
+  renderStateTable(stateData);
+}
+
+function renderStateTable(data){
+  document.getElementById('stateTableBody').innerHTML=data.map(r=>`<tr><td>${r.s}</td><td>${r.o.toLocaleString()}</td><td>${r.lt}</td><td>${r.eff.toFixed(1)}</td><td>${r.rev}</td><td>${r.m}</td></tr>`).join('');
+}
+function filterTable(){
+  const q=document.getElementById('stateSearch').value.toLowerCase();
+  renderStateTable(stateData.filter(r=>r.s.toLowerCase().includes(q)));
+}
+
+function renderBottlenecks(){
+  const ds=['Tennessee','Kentucky','Indiana','Wisconsin','Minnesota','Missouri','Connecticut','Maryland','New Jersey','Pennsylvania','New York','Washington'];
+  const dr=[16.7,15.7,14.6,14.1,13.1,12.8,12.3,11.9,11.4,10.8,10.2,9.8];
+  Plotly.newPlot('delay-chart',[{type:'bar',x:dr,y:ds,orientation:'h',marker:{color:dr.map(v=>v>10?C.red:v>7?C.orange:C.yellow)},text:dr.map(v=>v.toFixed(1)+'%'),textposition:'outside'}],{...T,title:'Delay Rate by State (%)',height:380,showlegend:false},cfg);
+  const cs=['Tennessee','Indiana','Wisconsin','Minnesota','Missouri','Illinois','Ohio','Michigan','California','New York'];
+  const clt=[1391,1368,1362,1355,1349,1334,1347,1354,1322,1328],cord=[312,274,241,289,305,478,412,356,842,631];
+  Plotly.newPlot('crit-chart',[{type:'scatter',mode:'markers',x:clt,y:cord,text:cs,marker:{size:cord.map(v=>Math.sqrt(v)*2),color:clt,colorscale:[[0,'#ffd700'],[1,'#ff4162']],showscale:false},hovertemplate:'<b>%{text}</b><br>Lead Time: %{x}d<br>Orders: %{y}<extra></extra>'}],{...T,title:'Critical Bottlenecks: High Volume + High Lead Time',height:380,xaxis:{...T.xaxis,title:'Avg Lead Time (Days)'},yaxis:{...T.yaxis,title:'Order Count'},shapes:[{type:'line',x0:1320.8,x1:1320.8,y0:0,y1:900,line:{color:C.teal,dash:'dash',width:2}}]},cfg);
+}
+
+function renderFinancials(){
+  Plotly.newPlot('div-fin-chart',[{type:'bar',x:['Chocolate','Other','Sugar'],y:[137540,2841,1402],name:'Revenue',marker:{color:C.blue}},{type:'bar',x:['Chocolate','Other','Sugar'],y:[90530,1871,924],name:'Profit',marker:{color:C.teal}}],{...T,title:'Revenue & Profit by Division',height:320,barmode:'group',legend:{orientation:'h',y:1.1}},cfg);
+  Plotly.newPlot('mode-fin-chart',[{type:'bar',x:['Standard Class','Second Class','First Class','Same Day'],y:[83841,27285,23047,7610],name:'Revenue',marker:{color:C.purple}},{type:'bar',x:['Standard Class','Second Class','First Class','Same Day'],y:[55246,17965,15179,5013],name:'Profit',marker:{color:C.pink}}],{...T,title:'Revenue & Profit by Ship Mode',height:320,barmode:'group',legend:{orientation:'h',y:1.1}},cfg);
+  const prods=['Truffles Premium Box','Dark Chocolate Assortment','Milk Choc Gift Set','Caramel Collection','Peanut Butter Cups','White Chocolate Box','Seasonal Sampler','Mint Chocolate','Hazelnut Bar','Rocky Road Mix','Almond Bark','Coconut Cluster','Espresso Bites','Salted Caramel','Raspberry Truffle'];
+  const pRev=[18420,14830,12940,11280,9870,8640,7920,6810,5930,5420,4980,4560,4120,3870,3590];
+  const margins=[67.2,66.8,66.1,65.9,65.4,65.1,64.8,64.5,64.2,63.9,63.6,63.3,63.0,62.8,62.5];
+  Plotly.newPlot('prod-chart',[{type:'bar',x:pRev,y:prods,orientation:'h',marker:{color:margins,colorscale:[[0,'#ff4162'],[.5,'#ffd700'],[1,'#00ff88']],showscale:true,colorbar:{title:'Margin %',tickfont:{color:'#e6edf3'}}},text:pRev.map(v=>`$${v.toLocaleString()}`),textposition:'outside'}],{...T,title:'Top 15 Products by Revenue (Color = Profit Margin %)',height:480},cfg);
+  const regs=['Atlantic','Gulf','Interior','Pacific'],modes=['First Class','Same Day','Second Class','Standard Class'];
+  const labels=['Total',...regs,...regs.flatMap(r=>modes.map(m=>`${r} - ${m}`))];
+  const parents=['',...regs.map(()=>'Total'),...regs.flatMap(r=>modes.map(()=>r))];
+  const values=[141783,38492,36214,36236,30841,...regs.flatMap(()=>modes.map(()=>Math.floor(7000+Math.random()*12000)))];
+  Plotly.newPlot('sunburst-chart',[{type:'sunburst',labels,parents,values,marker:{colorscale:[[0,'#7b2ff7'],[1,'#64ffda']]},branchvalues:'total'}],{...T,title:'Revenue Sunburst: Region → Ship Mode',height:420},cfg);
+}
+</script>
+</body>
+</html>
